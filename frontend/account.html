@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tài khoản của tôi — Hoàng Long</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<header class="gradient-navy sticky top-0 z-40 shadow-lg">
+  <div class="max-w-7xl mx-auto px-6 py-4 flex items-center justify-between">
+    <a href="/index.html" class="flex items-center gap-2">
+      <span class="text-gold text-2xl font-display font-bold">Hoàng Long</span>
+      <span class="text-white/70 text-xs tracking-widest uppercase mt-2">Nhà xe chất lượng cao</span>
+    </a>
+    <div id="navAuthSlot" class="flex items-center gap-4"></div>
+  </div>
+</header>
+
+<div class="max-w-md mx-auto px-6 py-14">
+  <h1 class="font-display text-2xl font-bold gold-underline pb-3 mb-8">Tài khoản của tôi</h1>
+
+  <!-- CẬP NHẬT THÔNG TIN -->
+  <div class="card-lux p-8 mb-6">
+    <h2 class="font-display text-lg font-bold mb-1">Thông tin tài khoản</h2>
+    <p class="text-sm text-gray-500 mb-6">Cập nhật họ tên, số điện thoại và email</p>
+    <form id="profileForm" class="space-y-4">
+      <div>
+        <label class="text-xs font-semibold text-gray-500 uppercase">Họ và tên</label>
+        <input name="full_name" required class="input-lux mt-1">
+      </div>
+      <div>
+        <label class="text-xs font-semibold text-gray-500 uppercase">Số điện thoại</label>
+        <input name="phone" required class="input-lux mt-1">
+      </div>
+      <div>
+        <label class="text-xs font-semibold text-gray-500 uppercase">Email</label>
+        <input name="email" type="email" class="input-lux mt-1" placeholder="email@example.com">
+      </div>
+      <div id="phoneConfirmField" class="hidden">
+        <label class="text-xs font-semibold text-gray-500 uppercase">Nhập mật khẩu hiện tại để xác nhận đổi SĐT</label>
+        <input name="current_password_for_phone" type="password" class="input-lux mt-1">
+      </div>
+      <button type="submit" class="btn-gold w-full">Lưu thay đổi</button>
+    </form>
+  </div>
+
+  <!-- ĐỔI MẬT KHẨU -->
+  <div class="card-lux p-8">
+    <h2 class="font-display text-lg font-bold mb-1">Đổi mật khẩu</h2>
+    <p class="text-sm text-gray-500 mb-6">Nên đổi mật khẩu định kỳ để bảo mật tài khoản</p>
+    <form id="changePasswordForm" class="space-y-4">
+      <div>
+        <label class="text-xs font-semibold text-gray-500 uppercase">Mật khẩu hiện tại</label>
+        <input name="current_password" type="password" required class="input-lux mt-1">
+      </div>
+      <div>
+        <label class="text-xs font-semibold text-gray-500 uppercase">Mật khẩu mới</label>
+        <input name="new_password" type="password" required minlength="6" class="input-lux mt-1" placeholder="Tối thiểu 6 ký tự">
+        <p class="text-xs text-gray-400 mt-1">Gồm chữ hoa, chữ thường và ký tự đặc biệt (vd: Abc@123)</p>
+      </div>
+      <div>
+        <label class="text-xs font-semibold text-gray-500 uppercase">Xác nhận mật khẩu mới</label>
+        <input name="confirm_password" type="password" required minlength="6" class="input-lux mt-1">
+      </div>
+      <button type="submit" class="btn-gold w-full">Cập nhật mật khẩu</button>
+    </form>
+  </div>
+</div>
+
+<script src="js/common.js"></script>
+<script>
+if (!Auth.isLoggedIn()) {
+  toast('Vui lòng đăng nhập để xem tài khoản của bạn', 'error');
+  setTimeout(() => window.location.href = '/login.html', 800);
+}
+initNavbar();
+
+const profileForm = document.getElementById('profileForm');
+let originalPhone = '';
+
+// Điền sẵn thông tin hiện tại
+(async () => {
+  try {
+    const { user } = await api('/auth/me');
+    profileForm.full_name.value = user.full_name;
+    profileForm.phone.value = user.phone;
+    profileForm.email.value = user.email || '';
+    originalPhone = user.phone;
+  } catch (e) {
+    const cached = Auth.getUser();
+    if (cached) {
+      profileForm.full_name.value = cached.full_name;
+      profileForm.phone.value = cached.phone;
+      profileForm.email.value = cached.email || '';
+      originalPhone = cached.phone;
+    }
+  }
+})();
+
+// Hiện thêm ô xác nhận mật khẩu nếu người dùng đổi số điện thoại
+profileForm.phone.addEventListener('input', () => {
+  const changed = profileForm.phone.value.trim() !== originalPhone;
+  document.getElementById('phoneConfirmField').classList.toggle('hidden', !changed);
+});
+
+profileForm.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const fd = new FormData(e.target);
+  const btn = e.target.querySelector('button');
+  btn.disabled = true; btn.textContent = 'Đang lưu...';
+  try {
+    const { user, token } = await api('/auth/profile', { method: 'PUT', body: {
+      full_name: fd.get('full_name'),
+      phone: fd.get('phone'),
+      email: fd.get('email'),
+      current_password: fd.get('current_password_for_phone') || undefined
+    }});
+    Auth.setSession(user, token);
+    originalPhone = user.phone;
+    document.getElementById('phoneConfirmField').classList.add('hidden');
+    profileForm.current_password_for_phone && (profileForm.current_password_for_phone.value = '');
+    toast('Đã cập nhật thông tin tài khoản');
+    initNavbar();
+  } catch (err) {
+    toast(err.message, 'error');
+  } finally {
+    btn.disabled = false; btn.textContent = 'Lưu thay đổi';
+  }
+});
+
+// Mật khẩu: tối thiểu 6 ký tự, có ít nhất 1 chữ hoa, 1 chữ thường, 1 ký tự đặc biệt
+function passwordError(pw) {
+  if (pw.length < 6) return 'Mật khẩu phải có ít nhất 6 ký tự';
+  if (!/[A-Z]/.test(pw)) return 'Mật khẩu phải có ít nhất 1 chữ in hoa';
+  if (!/[a-z]/.test(pw)) return 'Mật khẩu phải có ít nhất 1 chữ thường';
+  if (!/[^A-Za-z0-9]/.test(pw)) return 'Mật khẩu phải có ít nhất 1 ký tự đặc biệt (vd: @ # $ !)';
+  return null;
+}
+
+document.getElementById('changePasswordForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const fd = new FormData(e.target);
+  if (fd.get('new_password') !== fd.get('confirm_password')) {
+    toast('Mật khẩu xác nhận không khớp', 'error');
+    return;
+  }
+  const pwError = passwordError(fd.get('new_password'));
+  if (pwError) { toast(pwError, 'error'); return; }
+  const btn = e.target.querySelector('button');
+  btn.disabled = true; btn.textContent = 'Đang cập nhật...';
+  try {
+    await api('/auth/change-password', { method: 'PUT', body: {
+      current_password: fd.get('current_password'), new_password: fd.get('new_password')
+    }});
+    toast('Đổi mật khẩu thành công!');
+    e.target.reset();
+  } catch (err) {
+    toast(err.message, 'error');
+  } finally {
+    btn.disabled = false; btn.textContent = 'Cập nhật mật khẩu';
+  }
+});
+</script>
+</body>
+</html>

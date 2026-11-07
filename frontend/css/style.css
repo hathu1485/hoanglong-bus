@@ -1,0 +1,200 @@
+:root{
+  /* Bảng màu chủ đạo: xanh nước biển sâu (Ocean Blue) */
+  --sea-900:#03182f;   /* xanh đậm nhất - nền header/footer */
+  --sea-800:#082a4d;
+  --sea-700:#0d3f6e;
+  --sea-600:#12588f;
+  --sea-500:#1c74b8;   /* xanh biển sống động */
+  --sea-400:#3f95d6;
+  --accent:#22d3ee;    /* xanh cyan/ngọc bích - điểm nhấn nổi bật */
+  --accent-dark:#0891b2;
+  --accent-light:#67e8f9;
+  --ink:#0f1f36;
+  --cream:#f4f8fc;     /* nền tổng thể - trắng ngả xanh mát */
+  --muted:#64748b;
+
+  /* Giữ tên biến cũ để tương thích ngược, trỏ sang bảng màu mới */
+  --gold:var(--accent-dark);
+  --gold-light:var(--accent-light);
+  --navy:var(--sea-900);
+  --navy-2:var(--sea-800);
+}
+*{box-sizing:border-box}
+body{
+  font-family:'Be Vietnam Pro','Inter',system-ui,sans-serif;
+  background:var(--cream);
+  color:var(--ink);
+  margin:0;
+  -webkit-font-smoothing:antialiased;
+}
+.font-display{ font-family:'Playfair Display', serif; }
+
+.bg-navy{ background:var(--sea-900); }
+.bg-navy-2{ background:var(--sea-800); }
+.text-gold{ color:var(--accent-dark); }
+.bg-gold{ background:var(--accent); }
+.border-gold{ border-color:var(--accent); }
+
+.gradient-navy{
+  background:
+    radial-gradient(ellipse 900px 500px at 15% 0%, rgba(34,211,238,.16), transparent 55%),
+    radial-gradient(ellipse 700px 500px at 90% 100%, rgba(63,149,214,.18), transparent 55%),
+    linear-gradient(160deg, var(--sea-900) 0%, var(--sea-800) 45%, var(--sea-700) 100%);
+}
+.gold-underline{ position:relative; }
+.gold-underline::after{
+  content:'';
+  position:absolute; left:0; bottom:-8px; height:3px; width:48px;
+  border-radius:2px;
+  background:linear-gradient(90deg,var(--accent),var(--sea-500));
+}
+
+.card-lux{
+  background:#fff;
+  border:1px solid #e2eaf3;
+  border-radius:16px;
+  box-shadow: 0 8px 30px rgba(8,42,77,.07);
+  transition: box-shadow .25s ease, transform .25s ease;
+}
+.card-lux:hover{ box-shadow: 0 16px 40px rgba(8,42,77,.12); transform: translateY(-2px); }
+
+.btn-gold{
+  background: linear-gradient(135deg, var(--accent-light), var(--accent-dark));
+  color:#052a35;
+  font-weight:700;
+  border:none;
+  border-radius:10px;
+  padding:.75rem 1.5rem;
+  box-shadow: 0 6px 18px rgba(8,145,178,.28);
+  transition:filter .2s, transform .2s, box-shadow .2s;
+  cursor:pointer;
+}
+.btn-gold:hover{ filter:brightness(1.05); transform:translateY(-1px); box-shadow: 0 10px 24px rgba(8,145,178,.35); }
+.btn-gold:disabled{ opacity:.5; cursor:not-allowed; transform:none; box-shadow:none; }
+
+.btn-outline-gold{
+  background:transparent;
+  border:1.5px solid var(--accent-dark);
+  color:var(--accent-dark);
+  border-radius:10px;
+  padding:.65rem 1.4rem;
+  font-weight:600;
+  transition: background .2s, color .2s;
+  cursor:pointer;
+}
+.btn-outline-gold:hover{ background:var(--accent-dark); color:#fff; }
+
+.btn-navy{
+  background:linear-gradient(135deg, var(--sea-700), var(--sea-900));
+  color:#fff;
+  border-radius:10px;
+  padding:.7rem 1.4rem;
+  font-weight:600;
+  border:none;
+  cursor:pointer;
+  transition: filter .2s, transform .2s;
+}
+.btn-navy:hover{ filter:brightness(1.15); transform:translateY(-1px); }
+
+.input-lux{
+  width:100%;
+  border:1px solid #d9e3ef;
+  background:#fff;
+  border-radius:10px;
+  padding:.65rem .9rem;
+  font-size:.95rem;
+  outline:none;
+  transition:border-color .2s, box-shadow .2s;
+}
+.input-lux:focus{ border-color:var(--accent-dark); box-shadow:0 0 0 3px rgba(34,211,238,.18); }
+
+.badge{ font-size:.72rem; font-weight:600; padding:.2rem .6rem; border-radius:999px; display:inline-block; }
+.badge-available{ background:#e7f7ee; color:#1e8a4c; }
+.badge-held{ background:#fff4e0; color:#b3760b; }
+.badge-booked{ background:#e8f1fb; color:#1c74b8; }
+.badge-locked{ background:#f3f3f3; color:#8a8a8a; }
+.badge-active{ background:#e7f7ee; color:#1e8a4c; }
+.badge-inactive{ background:#fdecec; color:#c23a3a; }
+.badge-maintenance{ background:#fff4e0; color:#b3760b; }
+.badge-scheduled{ background:#e8f1fb; color:#1c74b8; }
+.badge-departed{ background:#fff4e0; color:#b3760b; }
+.badge-completed{ background:#e7f7ee; color:#1e8a4c; }
+.badge-cancelled{ background:#fdecec; color:#c23a3a; }
+.badge-paid{ background:#e7f7ee; color:#1e8a4c; }
+.badge-unpaid{ background:#fdecec; color:#c23a3a; }
+.badge-refunded{ background:#eef2ff; color:#4338ca; }
+.badge-confirmed{ background:#e7f7ee; color:#1e8a4c; }
+.badge-pending{ background:#fff4e0; color:#b3760b; }
+.badge-rejected{ background:#fdecec; color:#c23a3a; }
+.badge-none{ background:#f3f3f3; color:#8a8a8a; }
+
+/* Badge riêng cho trạng thái thanh toán (tránh trùng với badge hoàn tiền vốn cũng có giá trị "pending") */
+.badge-pay-unpaid{ background:#fdecec; color:#c23a3a; }
+.badge-pay-pending{ background:#fff4e0; color:#b3760b; }
+.badge-pay-paid{ background:#e7f7ee; color:#1e8a4c; }
+.badge-pay-failed{ background:#fdecec; color:#c23a3a; }
+.badge-pay-refunded{ background:#eef2ff; color:#4338ca; }
+
+/* Seat map */
+.seat{
+  width:42px; height:42px;
+  border-radius:8px;
+  display:flex; align-items:center; justify-content:center;
+  font-size:.72rem; font-weight:700;
+  cursor:pointer;
+  border:1.5px solid #dbe4ee;
+  background:#fff;
+  transition: all .15s;
+  user-select:none;
+}
+.seat.available{ border-color:#c9d6e4; color:#334; }
+.seat.available:hover{ border-color:var(--accent-dark); background:#ecfeff; }
+.seat.selected{ background:linear-gradient(135deg,var(--accent-light),var(--accent-dark)); border-color:var(--accent-dark); color:#052a35; }
+.seat.booked{ background:#f1f1f4; border-color:#f1f1f4; color:#bbb; cursor:not-allowed; }
+.seat.held{ background:#fff4e0; border-color:#f3d9a3; color:#b3760b; cursor:not-allowed; }
+.seat.locked{ background:#eee; border-color:#eee; color:#aaa; cursor:not-allowed; }
+
+.sidebar-link{
+  display:flex; align-items:center; gap:.65rem;
+  padding:.65rem .9rem; border-radius:10px; color:#c3d5e8;
+  cursor:pointer; font-size:.92rem; font-weight:500;
+  transition: background .15s, color .15s;
+}
+.sidebar-link:hover{ background:rgba(255,255,255,.07); color:#fff; }
+.sidebar-link.active{ background:linear-gradient(135deg,var(--accent-light),var(--accent-dark)); color:#052a35; }
+
+.table-lux{ width:100%; border-collapse:collapse; font-size:.88rem; }
+.table-lux th{ text-align:left; color:var(--muted); font-weight:600; padding:.7rem .9rem; border-bottom:2px solid #eef2f7; white-space:nowrap; }
+.table-lux td{ padding:.7rem .9rem; border-bottom:1px solid #f1f4f8; vertical-align:middle; }
+.table-lux tr:hover td{ background:#f7fbfe; }
+
+/* Cột cuối (Thao tác) luôn dính bên phải khi bảng có nhiều cột phải cuộn ngang,
+   tránh trường hợp admin không thấy nút xác nhận vì bị đẩy ra ngoài màn hình */
+.table-lux .col-sticky{
+  position: sticky; right: 0;
+  background: #fff;
+  box-shadow: -6px 0 8px -6px rgba(0,0,0,.08);
+}
+.table-lux tr:hover .col-sticky{ background:#f7fbfe; }
+.table-lux thead .col-sticky{ background:#fff; z-index: 1; }
+
+.modal-backdrop{ position:fixed; inset:0; background:rgba(3,24,47,.6); backdrop-filter:blur(3px); display:flex; align-items:center; justify-content:center; z-index:50; padding:1rem; }
+.modal-box{ background:#fff; border-radius:16px; max-width:560px; width:100%; max-height:90vh; overflow-y:auto; box-shadow:0 24px 60px rgba(0,0,0,.28); }
+
+.toast{ position:fixed; top:1.2rem; right:1.2rem; z-index:100; }
+.toast-item{ background:var(--sea-900); color:#fff; padding:.8rem 1.2rem; border-radius:10px; margin-bottom:.6rem; box-shadow:0 10px 30px rgba(0,0,0,.2); font-size:.9rem; border-left:3px solid var(--accent); animation: slideIn .25s ease; }
+.toast-item.error{ border-left-color:#e5484d; }
+@keyframes slideIn{ from{opacity:0; transform:translateX(20px);} to{opacity:1; transform:translateX(0);} }
+
+::-webkit-scrollbar{ width:8px; height:8px; }
+::-webkit-scrollbar-thumb{ background:#bcd3e8; border-radius:8px; }
+
+.skeleton{ background:linear-gradient(90deg,#e9f1f8 25%,#f4f8fc 37%,#e9f1f8 63%); background-size:400% 100%; animation:sk 1.4s ease infinite; border-radius:8px; }
+@keyframes sk{ 0%{background-position:100% 50%} 100%{background-position:0 50%} }
+
+/* Payment step */
+.payment-option{
+  border:1.5px solid #dbe4ee; border-radius:12px; padding:1rem; cursor:pointer; transition:all .15s;
+}
+.payment-option:hover{ border-color:var(--accent-dark); }
+.payment-option.selected{ border-color:var(--accent-dark); background:#ecfeff; box-shadow:0 0 0 3px rgba(34,211,238,.15); }

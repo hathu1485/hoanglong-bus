@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Đăng ký — Hoàng Long</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body class="min-h-screen flex">
+  <!-- Cột minh họa -->
+  <div class="hidden lg:flex lg:w-1/2 gradient-navy relative overflow-hidden items-center justify-center p-12">
+    <div class="relative z-10 text-white max-w-md">
+      <a href="/index.html" class="inline-block mb-10">
+        <span class="text-gold text-3xl font-display font-bold">Hoàng Long</span>
+        <p class="text-white/50 text-xs tracking-[0.3em] uppercase mt-1">Nhà xe chất lượng cao</p>
+      </a>
+      <h2 class="font-display text-3xl font-bold leading-snug mb-4">Tham gia cùng hàng triệu<br>hành khách khác</h2>
+      <p class="text-white/70">Tạo tài khoản để lưu thông tin đặt vé, nhận vé điện tử tức thì và quản lý toàn bộ chuyến đi của bạn.</p>
+      <img src="https://images.unsplash.com/photo-1759882608768-168d4c3a91c2?q=80&w=900&auto=format&fit=crop" alt="Xe khách Hoàng Long" class="w-full aspect-[4/3] object-cover mt-10 rounded-2xl shadow-2xl" loading="lazy">
+    </div>
+  </div>
+
+  <!-- Cột form -->
+  <div class="w-full lg:w-1/2 flex items-center justify-center px-6 py-12 bg-cream">
+    <div class="w-full max-w-md">
+      <a href="/index.html" class="block text-center mb-8 lg:hidden">
+        <span class="text-gold text-3xl font-display font-bold">Hoàng Long</span>
+        <p class="text-gray-400 text-xs tracking-[0.3em] uppercase mt-1">Nhà xe chất lượng cao</p>
+      </a>
+      <div class="card-lux p-8">
+        <h1 class="font-display text-2xl font-bold mb-1">Tạo tài khoản</h1>
+        <p class="text-sm text-gray-500 mb-6">Đăng ký để đặt vé nhanh chóng và theo dõi lịch sử</p>
+        <form id="registerForm" class="space-y-4">
+          <div>
+            <label class="text-xs font-semibold text-gray-500 uppercase">Họ và tên</label>
+            <input name="full_name" required class="input-lux mt-1" placeholder="Nguyễn Văn A">
+          </div>
+          <div>
+            <label class="text-xs font-semibold text-gray-500 uppercase">Số điện thoại</label>
+            <input name="phone" required class="input-lux mt-1" placeholder="09xxxxxxxx">
+          </div>
+          <div>
+            <label class="text-xs font-semibold text-gray-500 uppercase">Email (tùy chọn)</label>
+            <input name="email" type="email" class="input-lux mt-1" placeholder="email@example.com">
+          </div>
+          <div>
+            <label class="text-xs font-semibold text-gray-500 uppercase">Mật khẩu</label>
+            <input name="password" type="password" required minlength="6" class="input-lux mt-1" placeholder="Tối thiểu 6 ký tự">
+            <p class="text-xs text-gray-400 mt-1">Gồm chữ hoa, chữ thường và ký tự đặc biệt (vd: Abc@123)</p>
+          </div>
+          <div>
+            <label class="text-xs font-semibold text-gray-500 uppercase">Xác nhận mật khẩu</label>
+            <input name="confirm_password" type="password" required minlength="6" class="input-lux mt-1" placeholder="Nhập lại mật khẩu">
+          </div>
+          <button type="submit" class="btn-gold w-full">Đăng ký</button>
+        </form>
+        <p class="text-sm text-center mt-6 text-gray-500">Đã có tài khoản? <a href="/login.html" class="text-gold font-semibold">Đăng nhập</a></p>
+      </div>
+    </div>
+  </div>
+
+<script src="js/common.js"></script>
+<script>
+// Mật khẩu: tối thiểu 6 ký tự, có ít nhất 1 chữ hoa, 1 chữ thường, 1 ký tự đặc biệt
+function passwordError(pw) {
+  if (pw.length < 6) return 'Mật khẩu phải có ít nhất 6 ký tự';
+  if (!/[A-Z]/.test(pw)) return 'Mật khẩu phải có ít nhất 1 chữ in hoa';
+  if (!/[a-z]/.test(pw)) return 'Mật khẩu phải có ít nhất 1 chữ thường';
+  if (!/[^A-Za-z0-9]/.test(pw)) return 'Mật khẩu phải có ít nhất 1 ký tự đặc biệt (vd: @ # $ !)';
+  return null;
+}
+
+document.getElementById('registerForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const fd = new FormData(e.target);
+  const password = fd.get('password');
+
+  if (password !== fd.get('confirm_password')) {
+    toast('Mật khẩu xác nhận không khớp', 'error');
+    return;
+  }
+  const pwError = passwordError(password);
+  if (pwError) { toast(pwError, 'error'); return; }
+
+  const btn = e.target.querySelector('button');
+  btn.disabled = true; btn.textContent = 'Đang tạo tài khoản...';
+  try {
+    const { user, token } = await api('/auth/register', { method: 'POST', auth: false, body: {
+      full_name: fd.get('full_name'), phone: fd.get('phone'), email: fd.get('email'), password
+    }});
+    Auth.setSession(user, token);
+    // Không hiện thông báo riêng — chuyển thẳng vào trang chủ, nơi đã hiển thị đúng trạng thái đã đăng nhập
+    window.location.href = '/index.html';
+  } catch (err) {
+    toast(err.message, 'error');
+    btn.disabled = false; btn.textContent = 'Đăng ký';
+  }
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,27 @@
+{
+  "name": "hoanglong-bus-backend",
+  "version": "1.0.0",
+  "description": "Hệ thống quản lý và đặt vé trực tuyến nhà xe Hoàng Long",
+  "main": "server.js",
+  "type": "commonjs",
+  "scripts": {
+    "start": "node server.js",
+    "seed": "node seed.js",
+    "backup": "node backup.js",
+    "seed:trips": "node seed.js --trips-only",
+    "reseed": "node seed.js --trips-only --reset --past=0 --until=2026-12-31",
+    "seed:demo": "node seed.js --demo-tickets"
+  },
+  "dependencies": {
+    "bcryptjs": "^2.4.3",
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.5",
+    "express": "^4.19.2",
+    "jsonwebtoken": "^9.0.2",
+    "morgan": "^1.10.0",
+    "nodemailer": "^6.9.14",
+    "pg": "^8.13.0",
+    "qrcode": "^1.5.4",
+    "uuid": "^9.0.1"
+  }
+}

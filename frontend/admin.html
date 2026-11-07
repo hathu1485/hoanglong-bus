@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Quản trị — Hoàng Long</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="stylesheet" href="css/style.css">
+<style>
+  .mobile-tab { white-space: nowrap; font-size: .8125rem; font-weight: 600; padding: .45rem .8rem; border-radius: .6rem; border: 1px solid #e5e7eb; background: #fff; color: #374151; }
+  .mobile-tab-active { background: var(--sea-800); color: #fff; border-color: var(--sea-800); }
+</style>
+</head>
+<body class="bg-cream">
+
+<div class="flex min-h-screen">
+  <!-- SIDEBAR -->
+  <aside class="w-64 bg-navy text-white shrink-0 hidden md:flex flex-col">
+    <div class="p-6 border-b border-white/10">
+      <span class="text-gold text-xl font-display font-bold">Hoàng Long</span>
+      <p class="text-white/40 text-xs tracking-widest uppercase mt-1">Bảng điều khiển</p>
+    </div>
+    <nav class="flex-1 p-4 space-y-1" id="sidebarNav">
+      <div class="sidebar-link" data-view="vehicles">🚌 Quản lý xe</div>
+      <div class="sidebar-link" data-view="drivers">👨‍✈️ Quản lý tài xế</div>
+      <div class="sidebar-link" data-view="routes">🗺️ Quản lý tuyến</div>
+      <div class="sidebar-link" data-view="trips">🕒 Quản lý chuyến</div>
+      <div class="sidebar-link" data-view="tickets">🎫 Quản lý vé</div>
+      <div class="sidebar-link" data-view="customers">👥 Khách hàng</div>
+      <div class="sidebar-link" data-view="reports">📊 Báo cáo - Doanh thu</div>
+    </nav>
+    <div class="p-4 border-t border-white/10">
+      <a href="/index.html" class="sidebar-link">← Về trang khách</a>
+      <button onclick="Auth.logout()" class="sidebar-link w-full text-left text-red-300">🚪 Đăng xuất</button>
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <main class="flex-1 overflow-x-hidden">
+    <header class="bg-white border-b sticky top-0 z-20 px-6 py-4 flex items-center justify-between">
+      <h1 id="pageTitle" class="font-display text-xl font-bold">Báo cáo - Doanh thu</h1>
+      <div id="navAuthSlot" class="flex items-center gap-4"></div>
+    </header>
+    <nav id="mobileNav" class="md:hidden flex gap-2 overflow-x-auto px-4 py-2 bg-white border-b sticky top-[61px] z-10">
+      <button class="mobile-tab" data-view="vehicles">🚌 Xe</button>
+      <button class="mobile-tab" data-view="drivers">👨‍✈️ Tài xế</button>
+      <button class="mobile-tab" data-view="routes">🗺️ Tuyến</button>
+      <button class="mobile-tab" data-view="trips">🕒 Chuyến</button>
+      <button class="mobile-tab" data-view="tickets">🎫 Vé</button>
+      <button class="mobile-tab" data-view="customers">👥 Khách</button>
+      <button class="mobile-tab" data-view="reports">📊 Báo cáo - Doanh thu</button>
+      <a href="/index.html" class="mobile-tab">← Trang khách</a>
+      <button class="mobile-tab text-red-500" onclick="Auth.logout()">🚪 Thoát</button>
+    </nav>
+    <div id="viewContent" class="p-4 md:p-6"></div>
+  </main>
+</div>
+
+<div id="modalRoot"></div>
+
+<script src="js/common.js"></script>
+<script src="js/admin.js"></script>
+</body>
+</html>

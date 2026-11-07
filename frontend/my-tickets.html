@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Vé của tôi — Hoàng Long</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<header class="gradient-navy sticky top-0 z-40 shadow-lg">
+  <div class="max-w-7xl mx-auto px-6 py-4 flex items-center justify-between">
+    <a href="/index.html" class="flex items-center gap-2">
+      <span class="text-gold text-2xl font-display font-bold">Hoàng Long</span>
+      <span class="text-white/70 text-xs tracking-widest uppercase mt-2">Nhà xe chất lượng cao</span>
+    </a>
+    <div id="navAuthSlot" class="flex items-center gap-4"></div>
+  </div>
+</header>
+
+<div class="max-w-4xl mx-auto px-6 py-10">
+  <h1 class="font-display text-3xl font-bold gold-underline pb-3 mb-8">Vé của tôi</h1>
+
+  <!-- UC12: tra cứu vé bằng mã vé + SĐT (dành cho khách đặt vé không đăng nhập) -->
+  <div class="card-lux p-5 mb-6">
+    <h2 class="font-semibold mb-1">Tra cứu vé</h2>
+    <p class="text-xs text-gray-400 mb-3">Nhập mã vé và số điện thoại đã dùng khi đặt vé. Không cần đăng nhập.</p>
+    <form id="lookupForm" class="grid grid-cols-1 sm:grid-cols-3 gap-3" novalidate>
+      <input name="ticket_code" placeholder="Mã vé (VD: HL123456ABCDE)" class="input-lux" autocomplete="off">
+      <input name="phone" placeholder="Số điện thoại đặt vé" inputmode="tel" class="input-lux">
+      <button type="submit" class="btn-gold">Tra cứu</button>
+    </form>
+  </div>
+
+  <div id="loginHint" class="hidden text-sm text-gray-500 mb-6">Đã có tài khoản? <a href="/login.html" class="text-gold font-semibold">Đăng nhập</a> để xem toàn bộ vé và lịch sử đặt vé của bạn.</div>
+
+  <div class="flex gap-2 mb-4" id="tabs">
+    <button data-tab="current" class="btn-gold text-sm !py-2 !px-4">Vé hiện tại</button>
+    <button data-tab="history" class="btn-outline-gold text-sm !py-2 !px-4">Lịch sử</button>
+  </div>
+  <div id="ticketList" class="space-y-4">
+    <div class="skeleton h-32 w-full"></div>
+  </div>
+</div>
+
+<script src="js/common.js"></script>
+<script>
+initNavbar();
+
+let ticketsById = {};   // vé đang hiển thị, theo id
+let lookups = [];       // các vé khách tra cứu bằng mã + SĐT (giữ trong phiên để tải lại trang vẫn còn)
+let tab = 'current';
+try { lookups = JSON.parse(sessionStorage.getItem('hl_lookups') || '[]'); } catch (e) { lookups = []; }
+const saveLookups = () => { try { sessionStorage.setItem('hl_lookups', JSON.stringify(lookups)); } catch (e) { /* bỏ qua */ } };
+
+if (!Auth.isLoggedIn()) document.getElementById('loginHint').classList.remove('hidden');
+
+// Vé "hiện tại": còn hiệu lực và chuyến chưa khởi hành. Còn lại (đã hủy / đã đi / chuyến bị hủy) nằm ở "Lịch sử".
+function isCurrent(t) { return t.ticket_status === 'confirmed' && t.trip_status === 'scheduled' && !isDeparted(t); }
+function isDeparted(t) { return t.departure_time <= new Date(Date.now() + 7 * 3600 * 1000).toISOString().slice(0, 19); }
+
+async function loadTickets() {
+  const list = document.getElementById('ticketList');
+  try {
+    const map = new Map();
+    if (Auth.isLoggedIn()) {
+      try { (await api('/tickets/mine')).forEach(t => map.set(t.id, t)); }
+      catch (e) { if (!lookups.length) throw e; }
+    }
+    for (const l of lookups) {
+      try { const t = await api('/tickets/lookup', { method: 'POST', body: l, auth: false }); map.set(t.id, t); } catch (e) { /* vé không còn khớp: bỏ qua */ }
+    }
+    const all = Array.from(map.values()).sort((a, b) => (a.created_at < b.created_at ? 1 : -1));
+    const now = Date.now();
+    all.forEach(t => { t._deadlineMs = t.payment_deadline ? now + (new Date(t.payment_deadline) - new Date(t.server_time)) : null; });
+    ticketsById = Object.fromEntries(all.map(t => [t.id, t]));
+    const shown = all.filter(t => (tab === 'current') === isCurrent(t));
+    if (shown.length === 0) {
+      list.innerHTML = `<div class="card-lux p-10 text-center text-gray-400">${tab === 'current'
+        ? 'Chưa có vé hiện tại nào. <a href="/index.html" class="text-gold font-semibold">Đặt vé ngay →</a>'
+        : 'Chưa có vé nào trong lịch sử.'}</div>`;
+      return;
+    }
+    list.innerHTML = shown.map(renderTicket).join('');
+    tickCountdowns();
+  } catch (e) {
+    list.innerHTML = `<div class="card-lux p-6 text-red-500">${esc(e.message)}</div>`;
+  }
+}
+
+function renderTicket(t) {
+  const live = t.ticket_status === 'confirmed';
+  const canAct = live && t.trip_status === 'scheduled' && !isDeparted(t);
+  const canPay = canAct && (t.payment_status === 'unpaid' || t.payment_status === 'failed');
+  const isPending = live && t.payment_status === 'pending';
+  const notes = [];
+  if (canPay && t.payment_status === 'unpaid') notes.push(['amber', `⚠️ Vé chưa thanh toán. <span data-deadline="${t._deadlineMs || ''}"></span>`]);
+  if (canPay && t.payment_status === 'failed') notes.push(['red', `❌ Nhà xe chưa xác nhận được giao dịch của bạn. Vui lòng kiểm tra và gửi lại. <span data-deadline="${t._deadlineMs || ''}"></span>`]);
+  if (isPending) notes.push(['amber', '⏳ Đang chờ nhà xe xác nhận giao dịch, thường trong vài phút. Ghế vẫn được giữ cho bạn trong thời gian này.']);
+  if (t.ticket_status === 'cancelled' && t.cancel_reason) notes.push(['red', `⛔ Lý do hủy: ${esc(cancelReasonText(t.cancel_reason))}`]);
+  if (t.ticket_status === 'cancelled' && t.refund_status && t.refund_status !== 'none') {
+    if (t.refund_status === 'pending') notes.push(['amber', `⏳ Yêu cầu hoàn tiền ${formatVND(t.total_price)} đang chờ nhà xe xử lý.`]);
+    if (t.refund_status === 'refunded') notes.push(['green', `✅ Đã hoàn tiền ${formatVND(t.total_price)}.`]);
+    if (t.refund_status === 'rejected') notes.push(['red', '❌ Yêu cầu hoàn tiền đã bị từ chối. Vui lòng liên hệ nhà xe để được hỗ trợ.']);
+  }
+  const noteCls = { amber: 'bg-amber-50 text-amber-700', red: 'bg-red-50 text-red-600', green: 'bg-green-50 text-green-700' };
+  const info = (icon, label, val) => `<div class="flex gap-2 text-sm"><span class="shrink-0">${icon}</span><div><span class="text-gray-400">${label}:</span> <span class="text-gray-700">${val}</span></div></div>`;
+  return `
+  <div class="card-lux p-5">
+    <div class="flex flex-wrap items-start justify-between gap-2 pb-3 border-b border-gray-100">
+      <div>
+        <p class="font-display text-lg font-bold">${esc(t.origin)} → ${esc(t.destination)}</p>
+        <p class="text-sm text-gray-500 mt-0.5">${formatDateTime(t.departure_time)}</p>
+      </div>
+      <div class="flex gap-1.5 flex-wrap">
+        ${statusBadge(t.ticket_status)}
+        ${paymentStatusBadge(t.payment_status)}
+      </div>
+    </div>
+    <div class="grid sm:grid-cols-2 gap-x-6 gap-y-2 py-3">
+      ${info('🎫', 'Mã vé', `<span class="font-mono font-semibold text-gold">${esc(t.ticket_code)}</span>`)}
+      ${info('💺', 'Ghế', t.seat_codes.map(esc).join(', '))}
+      ${info('🚌', 'Xe', `${esc(t.vehicle_type)} · ${esc(t.plate_number)}`)}
+      ${info('👤', 'Hành khách', `${esc(t.passenger_name)} · ${esc(t.passenger_phone)}`)}
+      ${info('📍', 'Đón', esc(t.pickup_point || t.origin))}
+      ${info('🏁', 'Trả', esc(t.dropoff_point || t.destination))}
+    </div>
+    ${notes.map(([c, m]) => `<p class="text-xs rounded-lg px-3 py-2 mb-2 ${noteCls[c]}">${m}</p>`).join('')}
+    <div class="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-gray-100">
+      <div><span class="text-xs text-gray-400">Tổng tiền</span><p class="font-display text-xl font-bold text-gold leading-tight">${formatVND(t.total_price)}</p></div>
+      <div class="flex gap-2 flex-wrap">
+        ${canPay ? `<button onclick="openPayModal('${t.id}')" class="btn-gold text-sm !py-2 !px-4">${t.payment_status === 'failed' ? 'Thanh toán lại' : 'Thanh toán ngay'}</button>` : ''}
+        ${canAct ? `<button onclick="openCancelModal('${t.id}')" class="btn-outline-gold text-sm !py-2 !px-4">Hủy vé</button>` : ''}
+      </div>
+    </div>
+  </div>`;
+}
+
+// Đồng hồ đếm ngược hạn thanh toán của từng vé; hết hạn thì tải lại danh sách (vé đã bị hệ thống hủy tự động)
+let expiredReload = false;
+function tickCountdowns() {
+  const now = Date.now();
+  document.querySelectorAll('[data-deadline]').forEach(el => {
+    const d = Number(el.dataset.deadline);
+    if (!d) return;
+    const left = d - now;
+    el.textContent = left > 0 ? `Còn ${formatCountdown(left)} để thanh toán, quá hạn vé sẽ tự động hủy.` : 'Đã quá hạn thanh toán.';
+    if (left <= -3000 && !expiredReload) { expiredReload = true; setTimeout(() => { expiredReload = false; loadTickets(); }, 1500); }
+  });
+}
+setInterval(tickCountdowns, 1000);
+
+// ===== Tra cứu vé không cần đăng nhập =====
+document.getElementById('lookupForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const fd = new FormData(e.target);
+  const ticket_code = String(fd.get('ticket_code') || '').trim().toUpperCase();
+  const phone = String(fd.get('phone') || '').trim();
+  if (!ticket_code || !phone) return toast('Vui lòng nhập mã vé và số điện thoại', 'error');
+  try {
+    await api('/tickets/lookup', { method: 'POST', body: { ticket_code, phone }, auth: false });
+    if (!lookups.some(l => l.ticket_code === ticket_code)) lookups.push({ ticket_code, phone });
+    saveLookups();
+    tab = 'current';
+    await loadTickets();
+    // Vé tra cứu có thể thuộc tab Lịch sử (đã hủy / đã đi) -> chuyển tab cho khách thấy ngay
+    if (document.getElementById('ticketList').textContent.includes('Chưa có vé hiện tại')) { tab = 'history'; await loadTickets(); }
+    syncTabs();
+    toast('Đã tìm thấy vé');
+  } catch (err) {
+    toast(err.message, 'error');
+  }
+});
+
+function syncTabs() {
+  document.querySelectorAll('#tabs button').forEach(b => {
+    const active = b.dataset.tab === tab;
+    b.className = (active ? 'btn-gold' : 'btn-outline-gold') + ' text-sm !py-2 !px-4';
+  });
+}
+document.querySelectorAll('#tabs button').forEach(b => b.addEventListener('click', () => { tab = b.dataset.tab; syncTabs(); loadTickets(); }));
+
+// ===== Modal dùng chung =====
+function openModal(innerHtml) {
+  let root = document.getElementById('modalRoot');
+  if (!root) { root = document.createElement('div'); root.id = 'modalRoot'; document.body.appendChild(root); }
+  root.innerHTML = `<div class="modal-backdrop"><div class="modal-box p-6">${innerHtml}</div></div>`;
+}
+function closeModal() {
+  const root = document.getElementById('modalRoot');
+  if (root) root.innerHTML = '';
+}
+
+// Quyền thao tác: chủ vé đăng nhập (kèm token) hoặc đúng mã vé + SĐT đặt vé — luôn gửi kèm SĐT của vé
+const authFor = () => ({ auth: Auth.isLoggedIn() });
+
+// ===== UC13: Hủy vé — nhập lý do, hiển thị rõ có hoàn tiền hay không trước khi xác nhận =====
+function openCancelModal(id) {
+  const t = ticketsById[id];
+  const isPaid = t.payment_status === 'paid';
+  const isPending = t.payment_status === 'pending';
+  openModal(`
+    <h3 class="font-display text-lg font-bold mb-3">Hủy vé ${esc(t.ticket_code)}</h3>
+    ${isPending ? `
+      <p class="text-sm text-gray-600 mb-3">Vé này đang chờ nhà xe xác nhận thanh toán. Nếu bạn <b>đã chuyển tiền</b> (${formatVND(t.total_price)}), yêu cầu hoàn tiền sẽ được gửi tới nhà xe để đối chiếu giao dịch và xử lý theo chính sách hủy vé; nếu chưa chuyển tiền, nhà xe sẽ từ chối yêu cầu hoàn tiền. Ghế được trả lại ngay sau khi hủy.</p>
+    ` : isPaid ? `
+      <p class="text-sm text-gray-600 mb-2">Vé này đã thanh toán <b>${formatVND(t.total_price)}</b>.</p>
+      <p class="text-sm text-gray-600 mb-3">Sau khi hủy, ghế được trả lại ngay. Yêu cầu hoàn tiền sẽ được gửi tới nhà xe để xem xét theo chính sách hủy vé của nhà xe; nhà xe sẽ xác nhận hoàn tiền thủ công.</p>
+    ` : `
+      <p class="text-sm text-gray-600 mb-3">Vé này chưa thanh toán nên không phát sinh hoàn tiền. Ghế sẽ được trả lại ngay sau khi hủy.</p>
+    `}
+    ${(isPaid || isPending) ? `
+      <div class="rounded-xl border border-dashed border-gray-300 p-4 bg-gray-50/60 mb-4">
+        <p class="text-sm font-semibold text-gray-700 mb-1">🏦 Tài khoản nhận hoàn tiền <span class="text-red-500">*</span></p>
+        <p class="text-xs text-gray-400 mb-3">Nhà xe sẽ chuyển tiền hoàn vào tài khoản này.</p>
+        ${bankFieldsHtml('cx', t)}
+      </div>` : ''}
+    <label class="text-xs font-semibold text-gray-500 uppercase">Lý do hủy vé (tùy chọn)</label>
+    <textarea id="cancelReason" maxlength="255" rows="2" class="input-lux mt-1 mb-4" placeholder="VD: Thay đổi kế hoạch"></textarea>
+    <div class="flex gap-3">
+      <button onclick="confirmCancel('${id}')" id="cancelBtn" class="btn-gold flex-1">Xác nhận hủy vé</button>
+      <button onclick="closeModal()" class="btn-outline-gold flex-1">Đóng</button>
+    </div>
+  `);
+}
+
+async function confirmCancel(id) {
+  const t = ticketsById[id];
+  const btn = document.getElementById('cancelBtn');
+  btn.disabled = true;
+  try {
+    await api(`/tickets/${id}/cancel`, { method: 'POST', ...authFor(), body: { phone: t.passenger_phone, reason: document.getElementById('cancelReason').value, ...(document.getElementById('cxBank') ? readBankFields('cx') : {}) } });
+    closeModal();
+    toast('Đã hủy vé thành công');
+    loadTickets();
+  } catch (e) {
+    toast(e.message, 'error');
+    btn.disabled = false;
+  }
+}
+
+// ===== UC11: Thanh toán (lần đầu hoặc thanh toán lại sau khi bị từ chối) =====
+async function fillInstructions(t, method) {
+  const box = document.getElementById('payInstr');
+  if (method === 'cash') {
+    box.innerHTML = `<p class="text-sm text-gray-600 mb-3">Thanh toán <b>tiền mặt ${formatVND(t.total_price)}</b> tại quầy vé hoặc trên xe, sau đó bấm "Tôi đã thanh toán" để nhà xe đối chiếu và xác nhận.</p>`;
+    return;
+  }
+  box.innerHTML = '<div class="skeleton h-48 w-full"></div>';
+  const html = await onlinePaymentHtml(t, method);
+  if (document.getElementById('payMethod') && document.getElementById('payMethod').value === method) box.innerHTML = html;
+}
+
+function openPayModal(id) {
+  const t = ticketsById[id];
+  openModal(`
+    <h3 class="font-display text-lg font-bold mb-3">Thanh toán vé ${esc(t.ticket_code)}</h3>
+    <label class="text-xs font-semibold text-gray-500 uppercase">Phương thức thanh toán</label>
+    <select id="payMethod" class="input-lux mt-1 mb-4" onchange="fillInstructions(ticketsById['${id}'], this.value)">
+      ${Object.entries(PAYMENT_METHOD_LABELS).map(([k, v]) => `<option value="${k}" ${k === t.payment_method ? 'selected' : ''}>${v}</option>`).join('')}
+    </select>
+    <div id="payInstr"></div>
+    <p class="text-xs text-amber-600 text-center mt-3">⏱ Nếu chưa hoàn tất thanh toán trong thời hạn giữ chỗ (10 phút), vé sẽ tự động hủy và ghế được trả lại.</p>
+    <div class="flex gap-3 mt-5">
+      <button onclick="confirmPay('${id}')" id="payBtn" class="btn-gold flex-1">Tôi đã thanh toán</button>
+      <button onclick="closeModal()" class="btn-outline-gold flex-1">Đóng</button>
+    </div>
+  `);
+  fillInstructions(t, t.payment_method);
+}
+
+async function confirmPay(id) {
+  const t = ticketsById[id];
+  const btn = document.getElementById('payBtn');
+  btn.disabled = true; btn.textContent = 'Đang gửi...';
+  try {
+    await api(`/tickets/${id}/submit-payment`, { method: 'POST', ...authFor(), body: { phone: t.passenger_phone, payment_method: document.getElementById('payMethod').value } });
+    closeModal();
+    toast('Đã ghi nhận, chờ nhà xe xác nhận thanh toán');
+    loadTickets();
+  } catch (e) {
+    toast(e.message, 'error');
+    btn.disabled = false; btn.textContent = 'Tôi đã thanh toán';
+    loadTickets();
+  }
+}
+
+loadTickets();
+</script>
+</body>
+</html>
